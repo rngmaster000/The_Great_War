@@ -24,6 +24,7 @@ void TogglePause();
 void IncreaseSpeed();
 void DecreaseSpeed();
 void SetGameSpeed(int32 Level);
+void OnLeftClick();
 
 UTGWTimeSubsystem* GetTimeSubsystem() const;
 

@@ -4,6 +4,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "InputCoreTypes.h"
+#include "Map/TGWMapSubsystem.h"
 #include "Time/TGWTimeSubsystem.h"
 
 ATGWPlayerController::ATGWPlayerController()
@@ -38,6 +39,8 @@ InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &ATGWPlayerController::Inc
 InputComponent->BindKey(EKeys::Equals, IE_Pressed, this, &ATGWPlayerController::IncreaseSpeed);
 InputComponent->BindKey(EKeys::Subtract, IE_Pressed, this, &ATGWPlayerController::DecreaseSpeed);
 InputComponent->BindKey(EKeys::Hyphen, IE_Pressed, this, &ATGWPlayerController::DecreaseSpeed);
+
+InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ATGWPlayerController::OnLeftClick);
 
 const FKey NumberKeys[5] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five };
 for (int32 i = 0; i < 5; ++i)
@@ -74,6 +77,29 @@ void ATGWPlayerController::SetGameSpeed(int32 Level)
 if (UTGWTimeSubsystem* Time = GetTimeSubsystem()) { Time->SetSpeed(Level); }
 }
 
+void ATGWPlayerController::OnLeftClick()
+{
+UWorld* World = GetWorld();
+UTGWMapSubsystem* Map = World ? World->GetSubsystem<UTGWMapSubsystem>() : nullptr;
+if (!Map)
+{
+return;
+}
+
+FVector Origin;
+FVector Direction;
+if (!DeprojectMousePositionToWorld(Origin, Direction) || Direction.Z > -KINDA_SMALL_NUMBER)
+{
+return;
+}
+
+// Intersect the mouse ray with the ground plane Z = 20 (province surface).
+const FVector Hit = FMath::LinePlaneIntersection(
+Origin, Origin + Direction * 10000000.0, FVector(0.0, 0.0, 20.0), FVector::UpVector);
+
+Map->SelectProvince(Map->FindProvinceAt(FVector2D(Hit.X, Hit.Y)));
+}
+
 void ATGWPlayerController::Tick(float DeltaSeconds)
 {
 Super::Tick(DeltaSeconds);
@@ -98,5 +124,24 @@ GEngine->AddOnScreenDebugMessage(
 FString::Printf(TEXT("Tarih: %s | Hiz: %d | %s"),
 *Time->GetDateString(), Time->GetSpeed(),
 Time->IsPaused() ? TEXT("DURAKLATILDI (Space)") : TEXT("CALISIYOR")));
+}
+
+if (const UWorld* World = GetWorld())
+{
+if (const UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>())
+{
+const FTGWProvince* P = Map->GetProvince(Map->GetSelectedProvinceId());
+if (P)
+{
+const FTGWCountry* C = Map->FindCountry(P->OwnerId);
+GEngine->AddOnScreenDebugMessage(
+3, 0.f, FColor::Cyan,
+FString::Printf(TEXT("Secili bolge: %s | Sahibi: %s"), *P->Name, C ? *C->Name : TEXT("?")));
+}
+else
+{
+GEngine->AddOnScreenDebugMessage(3, 0.f, FColor::White, TEXT("Bolge secmek icin sol tikla"));
+}
+}
 }
 }

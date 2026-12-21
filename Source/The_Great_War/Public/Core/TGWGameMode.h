@@ -11,4 +11,7 @@ GENERATED_BODY()
 
 public:
 ATGWGameMode();
+
+protected:
+virtual void BeginPlay() override;
 };
