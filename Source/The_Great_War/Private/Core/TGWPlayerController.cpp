@@ -1,83 +1,70 @@
-﻿#include "Core/TGWPlayerController.h"
-
-#include "Components/InputComponent.h"
-#include "Engine/Engine.h"
-#include "Engine/World.h"
-#include "InputCoreTypes.h"
+#include "Core/TGWPlayerController.h"
+#include "Core/TGWPlayerSubsystem.h"
 #include "Map/TGWMapSubsystem.h"
 #include "Time/TGWTimeSubsystem.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "GameFramework/Pawn.h"
+#include "InputCoreTypes.h"
 
 ATGWPlayerController::ATGWPlayerController()
 {
-PrimaryActorTick.bCanEverTick = true;
 bShowMouseCursor = true;
-DefaultMouseCursor = EMouseCursor::Default;
+PrimaryActorTick.bCanEverTick = true;
 }
 
 void ATGWPlayerController::BeginPlay()
 {
 Super::BeginPlay();
 
+bShowMouseCursor = true;
 FInputModeGameAndUI InputMode;
 InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
 InputMode.SetHideCursorDuringCapture(false);
 SetInputMode(InputMode);
+
+ShowCountrySelect();
 }
 
-void ATGWPlayerController::SetupInputComponent()
+void ATGWPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-Super::SetupInputComponent();
+HideCountrySelect();
+Super::EndPlay(EndPlayReason);
+}
 
-if (!InputComponent)
+void ATGWPlayerController::ShowCountrySelect()
+{
+UWorld* World = GetWorld();
+UTGWMapSubsystem* Map = World ? World->GetSubsystem<UTGWMapSubsystem>() : nullptr;
+if (!Map || !GEngine || !GEngine->GameViewport)
 {
 return;
 }
 
-InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ATGWPlayerController::TogglePause);
+UTGWTimeSubsystem* Time = World->GetSubsystem<UTGWTimeSubsystem>();
+const FString DateText = Time ? Time->GetDateString() : FString();
 
-InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &ATGWPlayerController::IncreaseSpeed);
-InputComponent->BindKey(EKeys::Equals, IE_Pressed, this, &ATGWPlayerController::IncreaseSpeed);
-InputComponent->BindKey(EKeys::Subtract, IE_Pressed, this, &ATGWPlayerController::DecreaseSpeed);
-InputComponent->BindKey(EKeys::Hyphen, IE_Pressed, this, &ATGWPlayerController::DecreaseSpeed);
+CountrySelectWidget = SNew(STGWCountrySelect)
+.MapSubsystem(TWeakObjectPtr<UTGWMapSubsystem>(Map))
+.DateText(DateText)
+.OnCountryHighlighted(FTGWOnCountryAction::CreateUObject(this, &ATGWPlayerController::HandleCountryHighlighted))
+.OnStartGame(FTGWOnCountryAction::CreateUObject(this, &ATGWPlayerController::HandleStartGame));
 
-InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ATGWPlayerController::OnLeftClick);
+GEngine->GameViewport->AddViewportWidgetContent(CountrySelectWidget.ToSharedRef(), 10);
+bSelectingCountry = true;
+}
 
-const FKey NumberKeys[5] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five };
-for (int32 i = 0; i < 5; ++i)
+void ATGWPlayerController::HideCountrySelect()
 {
-FInputKeyBinding Binding(FInputChord(NumberKeys[i]), IE_Pressed);
-Binding.KeyDelegate.GetDelegateForManualSet().BindUObject(this, &ATGWPlayerController::SetGameSpeed, i + 1);
-InputComponent->KeyBindings.Add(Binding);
-}
-}
-
-UTGWTimeSubsystem* ATGWPlayerController::GetTimeSubsystem() const
+if (CountrySelectWidget.IsValid() && GEngine && GEngine->GameViewport)
 {
-UWorld* World = GetWorld();
-return World ? World->GetSubsystem<UTGWTimeSubsystem>() : nullptr;
+GEngine->GameViewport->RemoveViewportWidgetContent(CountrySelectWidget.ToSharedRef());
+}
+CountrySelectWidget.Reset();
 }
 
-void ATGWPlayerController::TogglePause()
-{
-if (UTGWTimeSubsystem* Time = GetTimeSubsystem()) { Time->TogglePause(); }
-}
-
-void ATGWPlayerController::IncreaseSpeed()
-{
-if (UTGWTimeSubsystem* Time = GetTimeSubsystem()) { Time->IncreaseSpeed(); }
-}
-
-void ATGWPlayerController::DecreaseSpeed()
-{
-if (UTGWTimeSubsystem* Time = GetTimeSubsystem()) { Time->DecreaseSpeed(); }
-}
-
-void ATGWPlayerController::SetGameSpeed(int32 Level)
-{
-if (UTGWTimeSubsystem* Time = GetTimeSubsystem()) { Time->SetSpeed(Level); }
-}
-
-void ATGWPlayerController::OnLeftClick()
+void ATGWPlayerController::HandleCountryHighlighted(FName CountryId)
 {
 UWorld* World = GetWorld();
 UTGWMapSubsystem* Map = World ? World->GetSubsystem<UTGWMapSubsystem>() : nullptr;
@@ -86,61 +73,180 @@ if (!Map)
 return;
 }
 
-FVector Origin;
-FVector Direction;
-if (!DeprojectMousePositionToWorld(Origin, Direction) || Direction.Z > -KINDA_SMALL_NUMBER)
+Map->SetHighlightedCountry(CountryId);
+
+// Kamerayi ulkenin merkezine tasi
+if (APawn* P = GetPawn())
+{
+const FVector Center = Map->GetCountryCenter(CountryId);
+const FVector Loc = P->GetActorLocation();
+P->SetActorLocation(FVector(Center.X, Center.Y, Loc.Z));
+}
+}
+
+void ATGWPlayerController::HandleStartGame(FName CountryId)
+{
+UWorld* World = GetWorld();
+if (!World)
 {
 return;
 }
 
-// Intersect the mouse ray with the ground plane Z = 20 (province surface).
-const FVector Hit = FMath::LinePlaneIntersection(
-Origin, Origin + Direction * 10000000.0, FVector(0.0, 0.0, 20.0), FVector::UpVector);
-
-Map->SelectProvince(Map->FindProvinceAt(FVector2D(Hit.X, Hit.Y)));
+if (UTGWPlayerSubsystem* PlayerSub = World->GetSubsystem<UTGWPlayerSubsystem>())
+{
+PlayerSub->SetPlayerCountry(CountryId);
+}
+if (UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>())
+{
+Map->SetHighlightedCountry(CountryId);
+Map->ClearSelection();
 }
 
-void ATGWPlayerController::Tick(float DeltaSeconds)
-{
-Super::Tick(DeltaSeconds);
+bSelectingCountry = false;
+bHideWidgetNextTick = true; // paneli bir sonraki karede kaldir (kendi callback'inde silinmesin)
+}
 
+void ATGWPlayerController::PlayerTick(float DeltaTime)
+{
+Super::PlayerTick(DeltaTime);
+
+if (bHideWidgetNextTick)
+{
+bHideWidgetNextTick = false;
+HideCountrySelect();
+}
+
+if (WasInputKeyJustPressed(EKeys::LeftMouseButton))
+{
+HandleLeftClick();
+}
+
+if (!bSelectingCountry)
+{
+HandleTimeKeys();
+}
+
+UpdateOnScreenInfo(DeltaTime);
+}
+
+bool ATGWPlayerController::GetMouseGroundPoint(FVector& OutPoint) const
+{
+FVector Origin, Direction;
+if (!DeprojectMousePositionToWorld(Origin, Direction))
+{
+return false;
+}
+const UWorld* World = GetWorld();
+const UTGWMapSubsystem* Map = World ? World->GetSubsystem<UTGWMapSubsystem>() : nullptr;
+const float PlaneZ = Map ? Map->GetMapZ() : 20.f;
+
+if (Direction.Z > -KINDA_SMALL_NUMBER)
+{
+return false;
+}
+const float T = (PlaneZ - Origin.Z) / Direction.Z;
+if (T < 0.f)
+{
+return false;
+}
+OutPoint = Origin + Direction * T;
+return true;
+}
+
+void ATGWPlayerController::HandleLeftClick()
+{
+UWorld* World = GetWorld();
+UTGWMapSubsystem* Map = World ? World->GetSubsystem<UTGWMapSubsystem>() : nullptr;
+FVector Point;
+if (!Map || !GetMouseGroundPoint(Point))
+{
+return;
+}
+
+const FTGWProvince* Province = Map->FindProvinceAt(Point);
+
+if (bSelectingCountry)
+{
+// Ulke secimi sirasinda haritaya tiklamak o bolgenin sahibini secer
+if (Province && CountrySelectWidget.IsValid())
+{
+CountrySelectWidget->SelectCountry(Province->OwnerId);
+}
+return;
+}
+
+if (Province)
+{
+Map->SelectProvince(Province->Id);
+}
+else
+{
+Map->ClearSelection();
+}
+}
+
+void ATGWPlayerController::HandleTimeKeys()
+{
+UWorld* World = GetWorld();
+UTGWTimeSubsystem* Time = World ? World->GetSubsystem<UTGWTimeSubsystem>() : nullptr;
+if (!Time)
+{
+return;
+}
+
+if (WasInputKeyJustPressed(EKeys::SpaceBar)) { Time->TogglePause(); }
+if (WasInputKeyJustPressed(EKeys::Equals) || WasInputKeyJustPressed(EKeys::Add)) { Time->IncreaseSpeed(); }
+if (WasInputKeyJustPressed(EKeys::Hyphen) || WasInputKeyJustPressed(EKeys::Subtract)) { Time->DecreaseSpeed(); }
+if (WasInputKeyJustPressed(EKeys::One))   { Time->SetSpeed(1); }
+if (WasInputKeyJustPressed(EKeys::Two))   { Time->SetSpeed(2); }
+if (WasInputKeyJustPressed(EKeys::Three)) { Time->SetSpeed(3); }
+if (WasInputKeyJustPressed(EKeys::Four))  { Time->SetSpeed(4); }
+if (WasInputKeyJustPressed(EKeys::Five))  { Time->SetSpeed(5); }
+}
+
+void ATGWPlayerController::UpdateOnScreenInfo(float DeltaTime)
+{
 if (!GEngine)
 {
 return;
 }
 
-if (bShowFPS && DeltaSeconds > 0.f)
+if (DeltaTime > KINDA_SMALL_NUMBER)
 {
-SmoothedDelta = FMath::Lerp(SmoothedDelta, DeltaSeconds, 0.05f);
-GEngine->AddOnScreenDebugMessage(
-1, 0.f, FColor::Green,
-FString::Printf(TEXT("FPS: %.0f  (%.1f ms)"), 1.f / SmoothedDelta, SmoothedDelta * 1000.f));
+SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / DeltaTime, 0.05f);
+}
+GEngine->AddOnScreenDebugMessage(1, 0.f, FColor::Green, FString::Printf(TEXT("FPS: %.0f"), SmoothedFps));
+
+UWorld* World = GetWorld();
+if (!World)
+{
+return;
 }
 
-if (const UTGWTimeSubsystem* Time = GetTimeSubsystem())
+if (UTGWTimeSubsystem* Time = World->GetSubsystem<UTGWTimeSubsystem>())
 {
-GEngine->AddOnScreenDebugMessage(
-2, 0.f, FColor::Yellow,
-FString::Printf(TEXT("Tarih: %s | Hiz: %d | %s"),
-*Time->GetDateString(), Time->GetSpeed(),
-Time->IsPaused() ? TEXT("DURAKLATILDI (Space)") : TEXT("CALISIYOR")));
+GEngine->AddOnScreenDebugMessage(2, 0.f, FColor::Yellow, FString::Printf(TEXT("Tarih: %s"), *Time->GetDateString()));
 }
 
-if (const UWorld* World = GetWorld())
+UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>();
+if (Map && !bSelectingCountry)
 {
-if (const UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>())
+FString SelText = TEXT("Secili bolge: yok");
+if (const FTGWProvince* P = Map->FindProvince(Map->GetSelectedProvinceId()))
 {
-const FTGWProvince* P = Map->GetProvince(Map->GetSelectedProvinceId());
-if (P)
-{
-const FTGWCountry* C = Map->FindCountry(P->OwnerId);
-GEngine->AddOnScreenDebugMessage(
-3, 0.f, FColor::Cyan,
-FString::Printf(TEXT("Secili bolge: %s | Sahibi: %s"), *P->Name, C ? *C->Name : TEXT("?")));
+const FTGWCountry* OwnerCountry = Map->FindCountry(P->OwnerId);
+SelText = FString::Printf(TEXT("Secili bolge: %s | Sahibi: %s"), *P->Name, OwnerCountry ? *OwnerCountry->Name : TEXT("?"));
 }
-else
+GEngine->AddOnScreenDebugMessage(3, 0.f, FColor::Cyan, SelText);
+}
+
+if (UTGWPlayerSubsystem* PlayerSub = World->GetSubsystem<UTGWPlayerSubsystem>())
 {
-GEngine->AddOnScreenDebugMessage(3, 0.f, FColor::White, TEXT("Bolge secmek icin sol tikla"));
+if (PlayerSub->HasPlayerCountry() && Map)
+{
+if (const FTGWCountry* C = Map->FindCountry(PlayerSub->GetPlayerCountryId()))
+{
+GEngine->AddOnScreenDebugMessage(4, 0.f, FColor::Orange, FString::Printf(TEXT("Ulkeniz: %s"), *C->Name));
 }
 }
 }

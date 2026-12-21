@@ -1,9 +1,8 @@
-﻿#include "Core/TGWGameMode.h"
-
-#include "Camera/TGWCameraPawn.h"
+#include "Core/TGWGameMode.h"
 #include "Core/TGWPlayerController.h"
-#include "Engine/World.h"
+#include "Camera/TGWCameraPawn.h"
 #include "Map/TGWMapRenderer.h"
+#include "Engine/World.h"
 
 ATGWGameMode::ATGWGameMode()
 {
@@ -17,6 +16,8 @@ Super::BeginPlay();
 
 if (UWorld* World = GetWorld())
 {
-World->SpawnActor<ATGWMapRenderer>(ATGWMapRenderer::StaticClass(), FTransform::Identity);
+FActorSpawnParameters Params;
+Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+World->SpawnActor<ATGWMapRenderer>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 }
 }

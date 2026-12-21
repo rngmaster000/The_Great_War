@@ -1,18 +1,22 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 
+// Ulke verisi (simdilik kodda; ileride JSON'dan okunacak)
 struct FTGWCountry
 {
 FName Id;
 FString Name;
+FString Description;
+FString Difficulty;
 FColor Color = FColor::White;
 };
 
+// Bolge verisi (simdilik kutu seklinde test bolgeleri)
 struct FTGWProvince
 {
-int32 Id = INDEX_NONE;
+FName Id;
 FString Name;
 FName OwnerId;
-FVector2D Center = FVector2D::ZeroVector;
+FVector Center = FVector::ZeroVector;
 };

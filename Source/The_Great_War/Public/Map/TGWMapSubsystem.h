@@ -1,11 +1,10 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Map/TGWMapTypes.h"
 #include "TGWMapSubsystem.generated.h"
 
-/** Central storage for countries and provinces. Provinces are plain data, not Actors. */
 UCLASS()
 class THE_GREAT_WAR_API UTGWMapSubsystem : public UWorldSubsystem
 {
@@ -14,28 +13,32 @@ GENERATED_BODY()
 public:
 virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
+const TArray<FTGWCountry>& GetCountries() const { return Countries; }
 const TArray<FTGWProvince>& GetProvinces() const { return Provinces; }
-const FTGWProvince* GetProvince(int32 Id) const;
-const FTGWCountry* FindCountry(FName Id) const;
+float GetProvinceSize() const { return ProvinceSize; }
+float GetMapZ() const { return MapZ; }
 
-/** Returns province index at world X/Y, or INDEX_NONE. */
-int32 FindProvinceAt(const FVector2D& WorldXY) const;
+const FTGWCountry* FindCountry(FName CountryId) const;
+const FTGWProvince* FindProvince(FName ProvinceId) const;
+const FTGWProvince* FindProvinceAt(const FVector& WorldPos) const;
+int32 CountProvincesOf(FName CountryId) const;
+FVector GetCountryCenter(FName CountryId) const;
+FColor GetCountryColor(FName CountryId) const;
 
-void SelectProvince(int32 Id) { SelectedProvinceId = Id; }
-int32 GetSelectedProvinceId() const { return SelectedProvinceId; }
-float GetProvinceHalfSize() const { return ProvinceSize * 0.5f; }
+void SelectProvince(FName ProvinceId) { SelectedProvinceId = ProvinceId; }
+void ClearSelection() { SelectedProvinceId = NAME_None; }
+FName GetSelectedProvinceId() const { return SelectedProvinceId; }
 
-protected:
-virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+void SetHighlightedCountry(FName CountryId) { HighlightedCountryId = CountryId; }
+FName GetHighlightedCountryId() const { return HighlightedCountryId; }
 
 private:
-void AddCountry(const TCHAR* Id, const TCHAR* Name, FColor Color);
+void BuildTestData();
 
-TMap<FName, FTGWCountry> Countries;
+TArray<FTGWCountry> Countries;
 TArray<FTGWProvince> Provinces;
-
-static constexpr int32 Columns = 6;
-static constexpr int32 Rows = 4;
+FName SelectedProvinceId;
+FName HighlightedCountryId;
 float ProvinceSize = 2000.f;
-int32 SelectedProvinceId = INDEX_NONE;
+float MapZ = 20.f;
 };

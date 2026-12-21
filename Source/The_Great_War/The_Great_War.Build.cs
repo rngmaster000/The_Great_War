@@ -7,6 +7,8 @@ public class The_Great_War : ModuleRules
 {
 	public The_Great_War(ReadOnlyTargetRules Target) : base(Target)
 	{
+		// TGW_SLATE_FIX
+		PublicDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
