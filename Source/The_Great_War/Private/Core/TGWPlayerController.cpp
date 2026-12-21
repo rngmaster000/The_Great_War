@@ -3,7 +3,8 @@
 #include "Map/TGWMapSubsystem.h"
 #include "Economy/TGWEconomySubsystem.h"
 #include "Time/TGWTimeSubsystem.h"
-#include "Cabinet/TGWCabinetSubsystem.h" // TGW_CAB_C1
+#include "Cabinet/TGWCabinetSubsystem.h"
+#include "Events/TGWEventSubsystem.h" // TGW_CAB_C1
 #include "Camera/TGWCameraPawn.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
@@ -41,7 +42,9 @@ void ATGWPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 HideCountrySelect();
 HideHud();
-DestroyCabinet(); // TGW_CAB_C2
+DestroyCabinet();
+DestroyDecisions();   // TGW_V010_C2
+DestroyEventPopup(); // TGW_CAB_C2
 Super::EndPlay(EndPlayReason);
 }
 
@@ -114,7 +117,9 @@ return;
 }
 
 HudWidget = SNew(STGWGameHud)
-.World(TWeakObjectPtr<UWorld>(GetWorld()));
+.World(TWeakObjectPtr<UWorld>(GetWorld()))
+.OnOpenCabinet(FSimpleDelegate::CreateUObject(this, &ATGWPlayerController::ToggleCabinet))      // TGW_V010_C3
+.OnOpenDecisions(FSimpleDelegate::CreateUObject(this, &ATGWPlayerController::ToggleDecisions));
 
 GEngine->GameViewport->AddViewportWidgetContent(HudWidget.ToSharedRef(), 5);
 }
@@ -416,7 +421,9 @@ if (WasInputKeyJustPressed(EKeys::Three)) { Time->SetSpeed(3); }
 if (WasInputKeyJustPressed(EKeys::Four))  { Time->SetSpeed(4); }
 if (WasInputKeyJustPressed(EKeys::Five))  { Time->SetSpeed(5); }
 
-if (WasInputKeyJustPressed(EKeys::C)) { ToggleCabinet(); } // TGW_CAB_C3
+if (WasInputKeyJustPressed(EKeys::C)) { ToggleCabinet(); }
+if (WasInputKeyJustPressed(EKeys::K)) { ToggleDecisions(); }   // TGW_V010_C4
+UpdateEventPopup(); // TGW_CAB_C3
 if (UTGWCabinetSubsystem* CabSub = World->GetSubsystem<UTGWCabinetSubsystem>())
 {
 if (CabSub->ConsumeMeetingFlag()) { OpenCabinet(); }
@@ -462,4 +469,61 @@ if (CabinetWidget.IsValid() && GEngine && GEngine->GameViewport)
 GEngine->GameViewport->RemoveViewportWidgetContent(CabinetWidget.ToSharedRef());
 }
 CabinetWidget.Reset();
+}
+// ---------------- v0.1.0: Kararlar penceresi ve olay penceresi (TGW_V010_FUNCS) ----------------
+void ATGWPlayerController::OpenDecisions()
+{
+if (!DecisionWidget.IsValid())
+{
+if (!GEngine || !GEngine->GameViewport) { return; }
+DecisionWidget = SNew(STGWDecisionWindow)
+.World(TWeakObjectPtr<UWorld>(GetWorld()));
+GEngine->GameViewport->AddViewportWidgetContent(DecisionWidget.ToSharedRef(), 9);
+}
+DecisionWidget->Open();
+}
+
+void ATGWPlayerController::ToggleDecisions()
+{
+if (DecisionWidget.IsValid() && DecisionWidget->IsOpen()) { DecisionWidget->Close(); }
+else { OpenDecisions(); }
+}
+
+void ATGWPlayerController::DestroyDecisions()
+{
+if (DecisionWidget.IsValid() && GEngine && GEngine->GameViewport)
+{
+GEngine->GameViewport->RemoveViewportWidgetContent(DecisionWidget.ToSharedRef());
+}
+DecisionWidget.Reset();
+}
+
+void ATGWPlayerController::UpdateEventPopup()
+{
+UWorld* World = GetWorld();
+UTGWEventSubsystem* Ev = World ? World->GetSubsystem<UTGWEventSubsystem>() : nullptr;
+if (!Ev || !GEngine || !GEngine->GameViewport) { return; }
+if (Ev->HasPendingForPlayer())
+{
+if (UTGWTimeSubsystem* Time = World->GetSubsystem<UTGWTimeSubsystem>()) { Time->SetPaused(true); }
+if (!EventWidget.IsValid())
+{
+EventWidget = SNew(STGWEventPopup)
+.World(TWeakObjectPtr<UWorld>(World));
+GEngine->GameViewport->AddViewportWidgetContent(EventWidget.ToSharedRef(), 12);
+}
+}
+else if (EventWidget.IsValid())
+{
+DestroyEventPopup();
+}
+}
+
+void ATGWPlayerController::DestroyEventPopup()
+{
+if (EventWidget.IsValid() && GEngine && GEngine->GameViewport)
+{
+GEngine->GameViewport->RemoveViewportWidgetContent(EventWidget.ToSharedRef());
+}
+EventWidget.Reset();
 }

@@ -54,6 +54,16 @@ OnEconomyUpdated.Broadcast();
 }
 }
 
+// TGW_V010_ECON
+void AddDebt(FName CountryId, double Amount)
+{
+if (FTGWCountryEconomy* E = CountryEcon.Find(CountryId))
+{
+E->Debt = FMath::Max(0.0, E->Debt + Amount);
+Recalculate();
+}
+}
+
 FTGWOnEconomyUpdated OnEconomyUpdated;
 
 private:

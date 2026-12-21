@@ -1,0 +1,101 @@
+{
+  "categories": [
+    {"id": "economy",   "name": "Ekonomi"},
+    {"id": "politics",  "name": "İç Siyaset"},
+    {"id": "military",  "name": "Askeri"},
+    {"id": "diplomacy", "name": "Diplomasi"}
+  ],
+  "decisions": [
+    {"id": "emergency_tax", "category": "economy", "title": "Olağanüstü Vergi",
+     "description": "Hazine tükenmek üzere. Halktan ek bir vergi toplanır. Kimse memnun kalmaz ama kasa dolar.",
+     "cooldown_days": 365, "ai_weight": 1.0,
+     "available": [{"type": "treasury_months_lt", "value": 2, "desc": "Hazine 2 aylık gelirden az"}],
+     "ai_conditions": [{"type": "treasury_months_lt", "value": 1}],
+     "effects": [{"type": "treasury_months", "value": 2.5}, {"type": "all_loyalty", "value": -4}, {"type": "minister_loyalty", "ministry": "interior", "value": -4}]},
+
+    {"id": "foreign_loan", "category": "economy", "title": "Yabancı Banka Kredisi",
+     "description": "Avrupa'daki bankalarla görüşülür. Para hemen gelir, ama borç ve faiz yükü artar.",
+     "cooldown_days": 540, "ai_weight": 0.6,
+     "available": [{"type": "debt_months_lt", "value": 30, "desc": "Borç 30 aylık gelirden az"}],
+     "ai_conditions": [{"type": "treasury_months_lt", "value": 0.5}],
+     "effects": [{"type": "treasury_months", "value": 6}, {"type": "debt_months", "value": 7}]},
+
+    {"id": "repay_debt", "category": "economy", "title": "Borç Geri Ödemesi",
+     "description": "Hazineden bir kısım borç kapatılır. Faiz yükü azalır, bankalar güven duyar.",
+     "cost_months": 4, "cooldown_days": 180, "ai_weight": 0.5,
+     "available": [{"type": "debt_months_gt", "value": 3, "desc": "Borç 3 aylık gelirden fazla"}],
+     "ai_conditions": [{"type": "treasury_months_gt", "value": 6}],
+     "effects": [{"type": "debt_months", "value": -5}]},
+
+    {"id": "austerity", "category": "economy", "title": "Kemer Sıkma Programı",
+     "description": "Maliye Bakanı harcamaları kısmayı önerir. Bütçe rahatlar ama memur ve ordu homurdanır.",
+     "cooldown_days": 540, "ai_weight": 0.5,
+     "available": [{"type": "treasury_months_lt", "value": 3, "desc": "Hazine 3 aylık gelirden az"}],
+     "ai_conditions": [{"type": "treasury_months_lt", "value": 1.5}],
+     "effects": [{"type": "treasury_months", "value": 1.5}, {"type": "all_loyalty", "value": -5}, {"type": "minister_loyalty", "ministry": "finance", "value": 4}]},
+
+    {"id": "tariff_reform", "category": "economy", "title": "Gümrük Reformu",
+     "description": "Gümrük tarifeleri yeniden düzenlenir. Sonuçları birkaç ay sonra görülecek.",
+     "cost_months": 1, "once": true, "ai_weight": 0.3,
+     "effects": [{"type": "minister_loyalty", "ministry": "trade", "value": 5}, {"type": "trigger_event", "id": "ev_tariff_result", "value": 90}]},
+
+    {"id": "press_campaign", "category": "politics", "title": "Hükümet Propagandası",
+     "description": "Gazetelere ve kürsülere destek verilir. Hükümetin imajı toparlanır.",
+     "cost_months": 0.8, "cooldown_days": 240, "ai_weight": 0.3,
+     "ai_conditions": [{"type": "cohesion_lt", "value": 50}],
+     "effects": [{"type": "all_loyalty", "value": 4}]},
+
+    {"id": "corruption_probe", "category": "politics", "title": "Yolsuzluk Soruşturması",
+     "description": "Bakanlıklardaki usulsüzlükler araştırılır. Temizlik yapılır ama bakanlar kızar.",
+     "cost_months": 1, "cooldown_days": 365, "ai_weight": 0.4,
+     "available": [{"type": "any", "desc": "Maliye veya Ticaret Bakanı'nın yolsuzluğu > 30", "conditions": [
+        {"type": "minister_corruption_gt", "ministry": "finance", "value": 30},
+        {"type": "minister_corruption_gt", "ministry": "trade", "value": 30}]}],
+     "ai_conditions": [{"type": "any", "conditions": [
+        {"type": "minister_corruption_gt", "ministry": "finance", "value": 40},
+        {"type": "minister_corruption_gt", "ministry": "trade", "value": 40}]}],
+     "effects": [{"type": "minister_corruption", "ministry": "finance", "value": -15}, {"type": "minister_corruption", "ministry": "trade", "value": -10}, {"type": "minister_loyalty", "ministry": "finance", "value": -8}]},
+
+    {"id": "court_gifts", "category": "politics", "title": "Bakanlara Nişan ve Ödül",
+     "description": "Saray, bakanlara nişanlar ve armağanlar dağıtır. Sadakat artar, bazıları fırsatı kaçırmaz.",
+     "cost_months": 1.2, "cooldown_days": 300,
+     "effects": [{"type": "all_loyalty", "value": 7}, {"type": "minister_corruption", "ministry": "finance", "value": 3}]},
+
+    {"id": "ott_reforms", "category": "politics", "title": "Meşrutiyet Reformları",
+     "description": "Meclis'in yetkileri güçlendirilir, seçim kanunu düzenlenir. Meclis'te büyük bir tartışma başlar.",
+     "countries": ["OTT"], "cost_months": 2, "once": true,
+     "effects": [{"type": "all_loyalty", "value": 5}, {"type": "minister_loyalty", "ministry": "pm", "value": 8}, {"type": "trigger_event", "id": "ev_ott_parliament", "value": 60}]},
+
+    {"id": "arms_order", "category": "military", "title": "Silah Siparişi",
+     "description": "Avrupa fabrikalarına top ve tüfek siparişi verilir. Teslimat aylar sürer.",
+     "cost_months": 2.5, "cooldown_days": 365, "ai_weight": 0.3,
+     "ai_conditions": [{"type": "treasury_months_gt", "value": 4}],
+     "effects": [{"type": "minister_loyalty", "ministry": "war", "value": 6}, {"type": "trigger_event", "id": "ev_arms_delivery", "value": 120}]},
+
+    {"id": "war_college", "category": "military", "title": "Harp Akademisi Programı",
+     "description": "Subay yetiştirme programı genişletilir. İleride ordu sistemine bağlanacak.",
+     "cost_months": 1.2, "once": true,
+     "effects": [{"type": "minister_loyalty", "ministry": "war", "value": 5}, {"type": "set_flag", "id": "war_college"}]},
+
+    {"id": "general_staff_reform", "category": "military", "title": "Genelkurmay Reformu",
+     "description": "Kurmay teşkilatı yeniden düzenlenir; torpil ve rüşvet azalır.",
+     "cost_months": 1.5, "cooldown_days": 540,
+     "effects": [{"type": "minister_loyalty", "ministry": "war", "value": 4}, {"type": "minister_corruption", "ministry": "war", "value": -8}]},
+
+    {"id": "fleet_review", "category": "military", "title": "Donanma Nümayişi",
+     "description": "Filo limanda geçit yapar. Halk gururlanır, Bahriye Nazırı memnun kalır.",
+     "countries": ["OTT", "GRE", "ROM"], "cost_months": 0.6, "cooldown_days": 365,
+     "effects": [{"type": "minister_loyalty", "ministry": "navy", "value": 6}, {"type": "all_loyalty", "value": 1}]},
+
+    {"id": "diplomatic_mission", "category": "diplomacy", "title": "Büyük Devletlere Heyet Gönder",
+     "description": "Londra, Paris, Berlin ve Petersburg'a özel temsilciler gönderilir.",
+     "cost_months": 0.6, "cooldown_days": 240,
+     "effects": [{"type": "minister_loyalty", "ministry": "foreign", "value": 4}, {"type": "trigger_event", "id": "ev_mission_result", "value": 30}]},
+
+    {"id": "balkan_league_talks", "category": "diplomacy", "title": "Balkan İttifakı Görüşmeleri",
+     "description": "Komşu başkentlerle gizli görüşmeler başlatılır. Ortak düşman Osmanlı'dır, ama kimse kimseye tam güvenmez.",
+     "countries": ["BUL", "SRB", "GRE", "MNE"], "cost_months": 0.5, "once": true,
+     "available": [{"type": "date_gte", "id": "1912-01-01", "desc": "Tarih 1912 veya sonrası"}],
+     "effects": [{"type": "minister_loyalty", "ministry": "foreign", "value": 3}, {"type": "set_flag", "id": "league_talks"}, {"type": "trigger_event", "id": "ev_balkan_league_offer", "value": 45}]}
+  ]
+}

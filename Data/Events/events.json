@@ -1,0 +1,116 @@
+{
+  "events": [
+    {"id": "ev_italo_war", "title": "Trablusgarp'ta Savaş Sürüyor",
+     "description": "İtalya ile Libya'daki savaş masrafları büyüttü. Ordu daha fazla destek istiyor, Hariciye ise barış için gizli kanallar öneriyor.",
+     "countries": ["OTT"], "from": "1912-01-03", "once": true,
+     "options": [
+       {"text": "Barış için gizli görüşmelere başla", "ai_weight": 1, "effects": [{"type": "minister_loyalty", "ministry": "foreign", "value": 6}, {"type": "treasury_months", "value": -0.3}]},
+       {"text": "Direnişe devam, takviye gönder", "ai_weight": 1, "effects": [{"type": "minister_loyalty", "ministry": "war", "value": 6}, {"type": "treasury_months", "value": -1.5}]}
+     ]},
+
+    {"id": "ev_serbo_bulgarian_treaty", "title": "Gizli İttifak Önerisi",
+     "description": "Komşu hükümet, Osmanlı'ya karşı ortak hareket etmek üzere gizli bir anlaşma öneriyor. İmzalarsanız bir daha geri dönüş kolay olmayacak.",
+     "countries": ["BUL", "SRB"], "from": "1912-02-20", "mtth_days": 20, "once": true,
+     "trigger": [{"type": "not_flag", "id": "balkan_league"}],
+     "options": [
+       {"text": "Gizli ittifakı imzala", "ai_weight": 3, "effects": [{"type": "set_flag", "id": "balkan_league"}, {"type": "minister_loyalty", "ministry": "foreign", "value": 8}, {"type": "treasury_months", "value": -0.4}, {"type": "all_loyalty", "value": 2}]},
+       {"text": "Zamanı değil, bekle", "ai_weight": 1, "effects": [{"type": "all_loyalty", "value": -2}]}
+     ]},
+
+    {"id": "ev_balkan_league_offer", "title": "Balkan İttifakı Yanıtı", "manual": true,
+     "description": "Görüşmeler meyve verdi. Komşu hükümetler ortak bir savunma ve işbirliği anlaşması öneriyor.",
+     "options": [
+       {"text": "Anlaşmayı kabul et", "ai_weight": 2, "effects": [{"type": "set_flag", "id": "balkan_league"}, {"type": "minister_loyalty", "ministry": "foreign", "value": 6}, {"type": "treasury_months", "value": -0.3}]},
+       {"text": "Reddet", "ai_weight": 1, "effects": [{"type": "minister_loyalty", "ministry": "foreign", "value": -3}]}
+     ]},
+
+    {"id": "ev_good_harvest", "title": "Bereketli Hasat",
+     "description": "Bu yıl yağmurlar zamanında geldi. Ambarlar dolu ve köylü neşeli.",
+     "from": "1912-05-01", "mtth_days": 400, "once": false, "cooldown_days": 730,
+     "options": [
+       {"text": "Fazla ürünü ihraç et", "ai_weight": 2, "effects": [{"type": "treasury_months", "value": 1.5}]},
+       {"text": "Halka dağıt, stok yap", "ai_weight": 1, "effects": [{"type": "all_loyalty", "value": 5}]}
+     ]},
+
+    {"id": "ev_bad_harvest", "title": "Kıtlık Endişesi",
+     "description": "Kuraklık ürünü vurdu. Pazarlarda fiyatlar yükseliyor, köylerden şikayetler geliyor.",
+     "from": "1912-05-01", "mtth_days": 600, "once": false, "cooldown_days": 730,
+     "options": [
+       {"text": "Dışarıdan hububat ithal et", "ai_weight": 2, "effects": [{"type": "treasury_months", "value": -1.5}]},
+       {"text": "Hiçbir şey yapma", "ai_weight": 1, "effects": [{"type": "all_loyalty", "value": -6}, {"type": "minister_loyalty", "ministry": "interior", "value": -4}]}
+     ]},
+
+    {"id": "ev_corruption_scandal", "title": "Maliye'de Yolsuzluk İddiaları",
+     "description": "Gazeteler, Maliye'deki bazı ihalelerin akrabalara verildiğini yazıyor. Muhalefet hesap soruyor.",
+     "mtth_days": 120, "once": false, "cooldown_days": 540,
+     "trigger": [{"type": "minister_corruption_gt", "ministry": "finance", "value": 45}],
+     "options": [
+       {"text": "Bakanı koru, iddiaları yalanla", "ai_weight": 1, "effects": [{"type": "minister_loyalty", "ministry": "finance", "value": 8}, {"type": "all_loyalty", "value": -3}]},
+       {"text": "Soruşturma aç", "ai_weight": 2, "effects": [{"type": "minister_corruption", "ministry": "finance", "value": -20}, {"type": "minister_loyalty", "ministry": "finance", "value": -12}, {"type": "all_loyalty", "value": 2}]}
+     ]},
+
+    {"id": "ev_cabinet_feud", "title": "Kabinede Kavga",
+     "description": "İki bakan toplantıda birbirine girdi. Kapının ardından sesler koridora taştı.",
+     "mtth_days": 60, "once": false, "cooldown_days": 365,
+     "trigger": [{"type": "cohesion_lt", "value": 40}],
+     "options": [
+       {"text": "Arabulucu ol, barıştır", "ai_weight": 2, "effects": [{"type": "all_loyalty", "value": 5}, {"type": "treasury_months", "value": -0.3}]},
+       {"text": "Tarafsız kal", "ai_weight": 1, "effects": [{"type": "all_loyalty", "value": -3}]}
+     ]},
+
+    {"id": "ev_budget_crisis", "title": "Hazine Boş",
+     "description": "Maaşlar ödenemiyor. Maliye Bakanı bir çıkış yolu bulunmasını istiyor.",
+     "mtth_days": 20, "once": false, "cooldown_days": 180,
+     "trigger": [{"type": "treasury_months_lt", "value": 0.2}],
+     "options": [
+       {"text": "Acil kredi iste", "ai_weight": 2, "effects": [{"type": "treasury_months", "value": 3}, {"type": "debt_months", "value": 4}]},
+       {"text": "Harcamaları kıs", "ai_weight": 1, "effects": [{"type": "treasury_months", "value": 1}, {"type": "all_loyalty", "value": -5}]}
+     ]},
+
+    {"id": "ev_bank_offer", "title": "Bankerlerden Teklif",
+     "description": "Yabancı bankacılar uygun şartlarla kredi teklif ediyor. İyi bir fırsat gibi görünüyor, ama faiz yükü artar.",
+     "from": "1912-03-01", "mtth_days": 300, "once": false, "cooldown_days": 540,
+     "trigger": [{"type": "debt_months_lt", "value": 20}],
+     "options": [
+       {"text": "Teklifi kabul et", "ai_weight": 1, "effects": [{"type": "treasury_months", "value": 4}, {"type": "debt_months", "value": 5}]},
+       {"text": "Reddet", "ai_weight": 3, "effects": []}
+     ]},
+
+    {"id": "ev_strike", "title": "Liman İşçileri Grev Yapıyor",
+     "description": "Ağır vergiler esnafı ve işçileri bunalttı. Limanlarda iş durdu, sokaklarda kalabalıklar toplanıyor.",
+     "mtth_days": 90, "once": false, "cooldown_days": 365,
+     "trigger": [{"type": "tax_rate_gt", "value": 38}],
+     "options": [
+       {"text": "Vergiyi biraz indir", "ai_weight": 2, "effects": [{"type": "tax_rate", "value": -2}, {"type": "treasury_months", "value": -0.5}]},
+       {"text": "Sert müdahale et", "ai_weight": 1, "effects": [{"type": "minister_loyalty", "ministry": "interior", "value": 5}, {"type": "all_loyalty", "value": -4}]}
+     ]},
+
+    {"id": "ev_tariff_result", "title": "Gümrük Reformunun Sonuçları", "manual": true,
+     "description": "Yeni tarifeler yürürlükte. Gümrük gelirleri arttı, ama tüccarlar şikayetçi.",
+     "options": [
+       {"text": "Gelirleri bütçeye kat", "ai_weight": 2, "effects": [{"type": "treasury_months", "value": 3}]},
+       {"text": "Tüccarlara indirim ver", "ai_weight": 1, "effects": [{"type": "treasury_months", "value": 1}, {"type": "minister_loyalty", "ministry": "trade", "value": 6}]}
+     ]},
+
+    {"id": "ev_mission_result", "title": "Heyet Geri Döndü", "manual": true,
+     "description": "Büyük devletlerin başkentlerinden dönen temsilciler raporlarını sundu. Bazı hükümetler yardıma açık ama her şeyin bir bedeli var.",
+     "options": [
+       {"text": "Kredi karşılığı destek al", "ai_weight": 1, "effects": [{"type": "treasury_months", "value": 2}, {"type": "debt_months", "value": 2.5}]},
+       {"text": "Ağırbaşlı kal", "ai_weight": 2, "effects": [{"type": "minister_loyalty", "ministry": "foreign", "value": 4}]}
+     ]},
+
+    {"id": "ev_arms_delivery", "title": "Silah Teslimatı", "manual": true,
+     "description": "Sipariş edilen silahlar limana ulaştı. Muayenede bazı sandıkların kalitesiz olduğu görüldü.",
+     "options": [
+       {"text": "Teslimatı olduğu gibi kabul et", "ai_weight": 2, "effects": [{"type": "minister_loyalty", "ministry": "war", "value": 4}]},
+       {"text": "Kalitesizleri geri çevir, indirim iste", "ai_weight": 1, "effects": [{"type": "treasury_months", "value": 0.8}, {"type": "minister_loyalty", "ministry": "war", "value": -2}]}
+     ]},
+
+    {"id": "ev_ott_parliament", "title": "Meclis'te Reform Tartışması", "manual": true, "countries": ["OTT"],
+     "description": "Meclis'te muhalefet ile hükümet arasındaki gerginlik yükseldi. Bazı mebuslar reformların yavaş kaldığını söylüyor, bazıları fazla hızlı olduğunu.",
+     "options": [
+       {"text": "Muhalefetle uzlaş", "ai_weight": 2, "effects": [{"type": "all_loyalty", "value": 4}, {"type": "minister_loyalty", "ministry": "pm", "value": -3}]},
+       {"text": "Reformları hızlandır", "ai_weight": 1, "effects": [{"type": "minister_loyalty", "ministry": "pm", "value": 6}, {"type": "all_loyalty", "value": -3}]}
+     ]}
+  ]
+}

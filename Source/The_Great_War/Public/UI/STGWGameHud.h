@@ -13,6 +13,8 @@ class STGWGameHud : public SCompoundWidget
 public:
 SLATE_BEGIN_ARGS(STGWGameHud) {}
 SLATE_ARGUMENT(TWeakObjectPtr<UWorld>, World)
+SLATE_EVENT(FSimpleDelegate, OnOpenCabinet)    // TGW_V010_HUD_H1
+SLATE_EVENT(FSimpleDelegate, OnOpenDecisions)
 SLATE_END_ARGS()
 
 void Construct(const FArguments& InArgs);
@@ -26,4 +28,6 @@ private:
 TWeakObjectPtr<UWorld> World;
 float Fps = 0.f;
 bool bBudgetOpen = false;
+FSimpleDelegate OnOpenCabinet;    // TGW_V010_HUD_H2
+FSimpleDelegate OnOpenDecisions;
 };

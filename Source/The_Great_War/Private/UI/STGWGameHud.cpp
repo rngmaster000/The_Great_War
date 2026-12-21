@@ -40,6 +40,8 @@ return P ? P->GetSubsystem<UTGWPlayerSubsystem>() : nullptr;
 void STGWGameHud::Construct(const FArguments& InArgs)
 {
 World = InArgs._World;
+OnOpenCabinet = InArgs._OnOpenCabinet;       // TGW_V010_HUD_C1
+OnOpenDecisions = InArgs._OnOpenDecisions;
 const TWeakObjectPtr<UWorld> W = World;
 
 SetVisibility(EVisibility::SelfHitTestInvisible);
@@ -156,6 +158,27 @@ return FReply::Handled();
 SNew(STextBlock)
 .Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
 .Text(FText::FromString(TEXT("B\u00FCt\u00E7e (B)")))
+]
+]
+// TGW_V010_HUD_C2
++ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+[
+SNew(SButton)
+.IsFocusable(false)
+.ContentPadding(FMargin(12.f, 3.f))
+.OnClicked_Lambda([this]() -> FReply { OnOpenCabinet.ExecuteIfBound(); return FReply::Handled(); })
+[
+SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14)).Text(FText::FromString(TEXT("Kabine (C)")))
+]
+]
++ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+[
+SNew(SButton)
+.IsFocusable(false)
+.ContentPadding(FMargin(12.f, 3.f))
+.OnClicked_Lambda([this]() -> FReply { OnOpenDecisions.ExecuteIfBound(); return FReply::Handled(); })
+[
+SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14)).Text(FText::FromString(TEXT("Kararlar (K)")))
 ]
 ]
 + SHorizontalBox::Slot().FillWidth(1.f)
@@ -382,7 +405,7 @@ SNew(STextBlock)
 .Visibility(EVisibility::HitTestInvisible)
 .Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
 .ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.7f))
-.Text(FText::FromString(TEXT("Sol t\u0131k: se\u00E7 | S\u00FCr\u00FCkle: kayd\u0131r | Tekerlek: yak\u0131nla\u015F | Sa\u011F t\u0131k: se\u00E7imi kald\u0131r | Bo\u015Fluk: duraklat | B: b\u00FCt\u00E7e")));
+.Text(FText::FromString(TEXT("Sol t\u0131k: se\u00E7 | S\u00FCr\u00FCkle: kayd\u0131r | Tekerlek: yak\u0131nla\u015F | Sa\u011F t\u0131k: se\u00E7imi kald\u0131r | Bo\u015Fluk: duraklat | B: b\u00FCt\u00E7e | C: kabine | K: kararlar")));
 
 ChildSlot
 [

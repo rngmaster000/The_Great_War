@@ -37,6 +37,39 @@ void SetMinistryAutomated(FName CountryId, FName MinistryId, bool bAutomated);
 bool ResolveAgenda(FName CountryId, int32 PendingIndex, int32 ChoiceIndex);
 
 // Oyuncu toplantisi yapildiysa bir kez true doner
+// TGW_V010_CAB
+void AdjustMinisterLoyalty(FName CountryId, FName MinistryId, float Delta)
+{
+if (FTGWCabinet* Cab = Cabinets.Find(CountryId))
+{
+if (FTGWMinistrySlot* S = Cab->FindSlot(MinistryId))
+{
+if (FTGWMinister* M = S->GetIncumbentMutable()) { M->Loyalty = FMath::Clamp(M->Loyalty + Delta, 0.f, 100.f); ++Revision; }
+}
+}
+}
+void AdjustMinisterCorruption(FName CountryId, FName MinistryId, float Delta)
+{
+if (FTGWCabinet* Cab = Cabinets.Find(CountryId))
+{
+if (FTGWMinistrySlot* S = Cab->FindSlot(MinistryId))
+{
+if (FTGWMinister* M = S->GetIncumbentMutable()) { M->Corruption = FMath::Clamp(M->Corruption + Delta, 0.f, 100.f); ++Revision; }
+}
+}
+}
+void AdjustAllLoyalty(FName CountryId, float Delta)
+{
+if (FTGWCabinet* Cab = Cabinets.Find(CountryId))
+{
+for (FTGWMinistrySlot& S : Cab->Slots)
+{
+if (FTGWMinister* M = S.GetIncumbentMutable()) { M->Loyalty = FMath::Clamp(M->Loyalty + Delta, 0.f, 100.f); }
+}
+++Revision;
+}
+}
+
 bool ConsumeMeetingFlag() { const bool b = bMeetingFlag; bMeetingFlag = false; return b; }
 
 private:
