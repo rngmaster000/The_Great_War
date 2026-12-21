@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "UI/STGWCountrySelect.h"
 #include "UI/STGWGameHud.h"
+#include "UI/STGWCabinetWindow.h" // TGW_CAB_H1
 #include "TGWPlayerController.generated.h"
 
 class UTGWMapSubsystem;
@@ -28,6 +29,9 @@ void ShowCountrySelect();
 void HideCountrySelect();
 void ShowHud();
 void HideHud();
+void OpenCabinet();      // TGW_CAB_H2
+void ToggleCabinet();
+void DestroyCabinet();
 void HandleCountryHighlighted(FName CountryId);
 void HandleStartGame(FName CountryId);
 
@@ -46,6 +50,7 @@ bool GetMouseGroundPoint(FVector& OutPoint) const;
 
 TSharedPtr<STGWCountrySelect> CountrySelectWidget;
 TSharedPtr<STGWGameHud> HudWidget;
+TSharedPtr<STGWCabinetWindow> CabinetWidget; // TGW_CAB_H3
 bool bSelectingCountry = false;
 bool bHideWidgetNextTick = false;
 float SmoothedFps = 60.f;

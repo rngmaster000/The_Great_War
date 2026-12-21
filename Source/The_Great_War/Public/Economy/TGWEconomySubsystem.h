@@ -44,6 +44,16 @@ double GetProvinceMonthlyTax(const FTGWProvince& Province) const;
 void AdjustTaxRate(FName CountryId, float Delta);
 void SetAutomated(FName CountryId, bool bAutomated);
 
+// Kabine sistemi icin: hazineye dogrudan ekleme/cikarma (TGW_CAB_ECON)
+void AddTreasury(FName CountryId, double Amount)
+{
+if (FTGWCountryEconomy* E = CountryEcon.Find(CountryId))
+{
+E->Treasury += Amount;
+OnEconomyUpdated.Broadcast();
+}
+}
+
 FTGWOnEconomyUpdated OnEconomyUpdated;
 
 private:

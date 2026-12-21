@@ -1,0 +1,12 @@
+{
+  "ideologies": [ "Muhafazakar", "Liberal", "Milliyetçi", "Sosyalist", "Monarşist" ],
+  "ministries": [
+    { "id": "pm",       "name": "Başbakan",           "description": "Hükümetin başı. Kabinenin genel sadakatini etkiler.",           "effect": "Yeteneği yüksekse tüm bakanların sadakati artar.",          "corruption_weight": 1.0 },
+    { "id": "foreign",  "name": "Dışişleri Bakanı",   "description": "Diplomasi ve ittifaklar.",                                      "effect": "Diplomasi sistemi gelince etkisi başlayacak.",              "corruption_weight": 1.0 },
+    { "id": "finance",  "name": "Maliye Bakanı",      "description": "Bütçe, vergi ve hazine.",                                       "effect": "Yeteneği ve özellikleri aylık vergi gelirini etkiler.",     "corruption_weight": 2.0 },
+    { "id": "war",      "name": "Savaş Bakanı",       "description": "Kara ordusu.",                                                  "effect": "Ordu sistemi gelince etkisi başlayacak.",                   "corruption_weight": 1.0 },
+    { "id": "navy",     "name": "Bahriye Bakanı",     "description": "Donanma.",                                                      "effect": "Donanma sistemi gelince etkisi başlayacak.",                "corruption_weight": 1.0 },
+    { "id": "interior", "name": "İçişleri Bakanı",    "description": "İç güvenlik ve idare.",                                         "effect": "Yeteneği yüksekse kabinedeki yolsuzluk daha yavaş artar.",  "corruption_weight": 1.0 },
+    { "id": "trade",    "name": "Ticaret Bakanı",     "description": "Ticaret, gümrük ve imtiyazlar.",                                "effect": "Yeteneği aylık ticaret gelirine katkı yapar.",              "corruption_weight": 1.5 }
+  ]
+}

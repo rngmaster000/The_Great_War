@@ -1,0 +1,14 @@
+{
+  "traits": [
+    { "id": "honest",       "name": "Dürüst",      "description": "Yolsuzluğa karşı dirençli.",                 "corruption_monthly": -0.4 },
+    { "id": "corrupt",      "name": "Rüşvetçi",    "description": "Her fırsatta cebini doldurur.",              "corruption_monthly": 0.5 },
+    { "id": "economist",    "name": "İktisatçı",   "description": "Mali işlerde yetenekli.",                    "skill_bonus": 1.0, "income_bonus": 0.005 },
+    { "id": "frugal",       "name": "Tutumlu",     "description": "Devlet parasını har vurup harman savurmaz.", "income_bonus": 0.01 },
+    { "id": "spendthrift",  "name": "Savurgan",    "description": "Harcamada ölçü tanımaz.",                    "income_bonus": -0.01 },
+    { "id": "loyalist",     "name": "Sadık",       "description": "Hükümete bağlılığı tamdır.",                 "loyalty_monthly": 0.5 },
+    { "id": "schemer",      "name": "Entrikacı",   "description": "Zeki ama güvenilmez.",                       "skill_bonus": 1.0, "loyalty_monthly": -0.5 },
+    { "id": "veteran",      "name": "Tecrübeli",   "description": "Yılların devlet adamı.",                     "skill_bonus": 1.5 },
+    { "id": "lazy",         "name": "Tembel",      "description": "İşini savsaklar.",                           "skill_bonus": -1.0 },
+    { "id": "charismatic",  "name": "Karizmatik",  "description": "İnsanları peşinden sürükler.",               "skill_bonus": 0.5, "loyalty_monthly": 0.3 }
+  ]
+}

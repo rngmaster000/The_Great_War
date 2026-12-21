@@ -3,6 +3,7 @@
 #include "Map/TGWMapSubsystem.h"
 #include "Economy/TGWEconomySubsystem.h"
 #include "Time/TGWTimeSubsystem.h"
+#include "Cabinet/TGWCabinetSubsystem.h" // TGW_CAB_C1
 #include "Camera/TGWCameraPawn.h"
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
@@ -40,6 +41,7 @@ void ATGWPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 HideCountrySelect();
 HideHud();
+DestroyCabinet(); // TGW_CAB_C2
 Super::EndPlay(EndPlayReason);
 }
 
@@ -414,8 +416,50 @@ if (WasInputKeyJustPressed(EKeys::Three)) { Time->SetSpeed(3); }
 if (WasInputKeyJustPressed(EKeys::Four))  { Time->SetSpeed(4); }
 if (WasInputKeyJustPressed(EKeys::Five))  { Time->SetSpeed(5); }
 
+if (WasInputKeyJustPressed(EKeys::C)) { ToggleCabinet(); } // TGW_CAB_C3
+if (UTGWCabinetSubsystem* CabSub = World->GetSubsystem<UTGWCabinetSubsystem>())
+{
+if (CabSub->ConsumeMeetingFlag()) { OpenCabinet(); }
+}
 if (WasInputKeyJustPressed(EKeys::B) && HudWidget.IsValid())
 {
 HudWidget->ToggleBudget();
 }
+}
+
+// ---------------- Kabine penceresi (TGW_CAB_FUNCS) ----------------
+void ATGWPlayerController::OpenCabinet()
+{
+if (!CabinetWidget.IsValid())
+{
+if (!GEngine || !GEngine->GameViewport)
+{
+return;
+}
+CabinetWidget = SNew(STGWCabinetWindow)
+.World(TWeakObjectPtr<UWorld>(GetWorld()));
+GEngine->GameViewport->AddViewportWidgetContent(CabinetWidget.ToSharedRef(), 8);
+}
+CabinetWidget->Open();
+}
+
+void ATGWPlayerController::ToggleCabinet()
+{
+if (CabinetWidget.IsValid() && CabinetWidget->IsOpen())
+{
+CabinetWidget->Close();
+}
+else
+{
+OpenCabinet();
+}
+}
+
+void ATGWPlayerController::DestroyCabinet()
+{
+if (CabinetWidget.IsValid() && GEngine && GEngine->GameViewport)
+{
+GEngine->GameViewport->RemoveViewportWidgetContent(CabinetWidget.ToSharedRef());
+}
+CabinetWidget.Reset();
 }

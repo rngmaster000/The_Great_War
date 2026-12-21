@@ -1,0 +1,102 @@
+{
+  "agendas": [
+    { "id": "fin_tax_collection", "ministry": "finance", "title": "Vergi tahsilatı sorunları",
+      "description": "Taşrada vergi toplayan memurların rüşvet aldığı ve gelirin bir kısmını cebe indirdiği yönünde şikâyetler geliyor.",
+      "choices": [
+        { "text": "Tahsilat teşkilatını güçlendir", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.4}, {"type":"corruption","value":-5}, {"type":"loyalty","value":2} ] },
+        { "text": "Mevcut düzen devam etsin",       "ai_weight": 1.0, "effects": [ {"type":"corruption","value":3} ] }
+      ] },
+    { "id": "fin_bank_loan", "ministry": "finance", "title": "Yabancı bankalar kredi teklif ediyor",
+      "description": "Büyük bir yabancı banka devlete ağır şartlı bir kredi önerdi.",
+      "choices": [
+        { "text": "Krediyi kabul et", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":1.5}, {"type":"all_loyalty","value":-3} ] },
+        { "text": "Reddet",           "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":3} ] }
+      ] },
+    { "id": "fin_tax_reform", "ministry": "finance", "title": "Vergi reformu önerisi",
+      "description": "Maliye, vergi sisteminde değişiklik için hükümetin görüşünü soruyor.",
+      "choices": [
+        { "text": "Vergileri artır (+2 puan)", "ai_weight": 0.8, "effects": [ {"type":"tax_rate","value":0.02}, {"type":"all_loyalty","value":-2} ] },
+        { "text": "Vergileri düşür (-2 puan)", "ai_weight": 0.8, "effects": [ {"type":"tax_rate","value":-0.02}, {"type":"all_loyalty","value":3} ] },
+        { "text": "Dokunma",                   "ai_weight": 1.2, "effects": [] }
+      ] },
+    { "id": "war_modernization", "ministry": "war", "title": "Ordu modernizasyonu",
+      "description": "Savaş Bakanlığı eski tüfeklerin ve topların yenilenmesini talep ediyor.",
+      "choices": [
+        { "text": "Yeni silah siparişi ver",    "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-1.0}, {"type":"loyalty","value":6} ] },
+        { "text": "Mevcut stoklarla idare et",  "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":-4} ] }
+      ] },
+    { "id": "war_officers", "ministry": "war", "title": "Subaylar arasında huzursuzluk",
+      "description": "Maaşların gecikmesi subayları rahatsız ediyor.",
+      "choices": [
+        { "text": "Maaş zammı ver",   "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.5}, {"type":"loyalty","value":5} ] },
+        { "text": "Disiplin uygula",  "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":-5} ] }
+      ] },
+    { "id": "navy_dockyard", "ministry": "navy", "title": "Tersane genişletme talebi",
+      "description": "Bahriye, tersanelerin büyütülmesini istiyor.",
+      "choices": [
+        { "text": "Onayla", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.8}, {"type":"loyalty","value":5} ] },
+        { "text": "Ertele", "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":-3} ] }
+      ] },
+    { "id": "navy_contract", "ministry": "navy", "title": "Tersane sözleşmesi",
+      "description": "Yabancı bir tersane çok cazip bir teklif sundu; yerli tersaneler ise kendilerine öncelik verilmesini istiyor.",
+      "choices": [
+        { "text": "Yabancı tersaneyle anlaş", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.6}, {"type":"loyalty","value":3}, {"type":"corruption","value":4} ] },
+        { "text": "Yerli tersaneyi destekle", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.9}, {"type":"loyalty","value":2}, {"type":"corruption","value":-2} ] }
+      ] },
+    { "id": "int_unrest", "ministry": "interior", "title": "Taşrada huzursuzluk",
+      "description": "Bazı bölgelerde isyan söylentileri dolaşıyor.",
+      "choices": [
+        { "text": "Jandarma gücünü artır",  "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.4}, {"type":"loyalty","value":3} ] },
+        { "text": "Yerel ayanlarla anlaş",  "ai_weight": 1.0, "effects": [ {"type":"corruption","value":4}, {"type":"loyalty","value":2} ] },
+        { "text": "Müdahale etme",          "ai_weight": 0.5, "effects": [ {"type":"loyalty","value":-3} ] }
+      ] },
+    { "id": "int_census", "ministry": "interior", "title": "Nüfus sayımı",
+      "description": "İçişleri, nüfus sayımı yapılmasını öneriyor.",
+      "choices": [
+        { "text": "Sayımı yap", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.3}, {"type":"loyalty","value":2} ] },
+        { "text": "Ertele",     "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":-1} ] }
+      ] },
+    { "id": "trade_tariff", "ministry": "trade", "title": "Gümrük tarifeleri",
+      "description": "Yerli tüccarlar ithalata karşı koruma istiyor, ithalatçılar ise serbest ticaretten yana.",
+      "choices": [
+        { "text": "Tarifeleri yükselt", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":0.5}, {"type":"loyalty","value":-2} ] },
+        { "text": "Serbest ticaret",    "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.2}, {"type":"loyalty","value":4} ] }
+      ] },
+    { "id": "trade_railway", "ministry": "trade", "title": "Demiryolu imtiyazı",
+      "description": "Yeni bir demiryolu hattı için imtiyaz talepleri var.",
+      "choices": [
+        { "text": "Yabancı şirkete ver",  "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":1.0}, {"type":"corruption","value":5} ] },
+        { "text": "Devlet yapsın",        "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.7}, {"type":"loyalty","value":4} ] }
+      ] },
+    { "id": "for_secret_talks", "ministry": "foreign", "title": "Gizli görüşme teklifi",
+      "description": "Komşu bir devlet kapalı kapılar ardında görüşme istiyor.",
+      "choices": [
+        { "text": "Görüşmeyi kabul et", "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":3}, {"type":"treasury_months","value":-0.1} ] },
+        { "text": "Reddet",             "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":-2} ] }
+      ] },
+    { "id": "for_embassies", "ministry": "foreign", "title": "Büyükelçilik masrafları",
+      "description": "Dışişleri, elçiliklerin bütçesinin artırılmasını istiyor.",
+      "choices": [
+        { "text": "Bütçeyi artır", "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":-0.3}, {"type":"loyalty","value":4} ] },
+        { "text": "Kıs",           "ai_weight": 1.0, "effects": [ {"type":"treasury_months","value":0.3}, {"type":"loyalty","value":-3} ] }
+      ] },
+    { "id": "pm_cabinet_rift", "ministry": "pm", "title": "Kabinede anlaşmazlık",
+      "description": "İki bakan arasında şiddetli bir tartışma çıktı.",
+      "choices": [
+        { "text": "Arabulucu ol",  "ai_weight": 1.0, "effects": [ {"type":"all_loyalty","value":2} ] },
+        { "text": "Tarafını seç",  "ai_weight": 1.0, "effects": [ {"type":"all_loyalty","value":-3}, {"type":"loyalty","value":5} ] }
+      ] },
+    { "id": "pm_speech", "ministry": "pm", "title": "Meclis konuşması",
+      "description": "Başbakan meclis konuşmasında hangi çizgiyi izleyeceğini soruyor.",
+      "choices": [
+        { "text": "Reform sözü ver",        "ai_weight": 1.0, "effects": [ {"type":"all_loyalty","value":3}, {"type":"treasury_months","value":-0.2} ] },
+        { "text": "Sadece istikrarı vurgula", "ai_weight": 1.0, "effects": [ {"type":"loyalty","value":1} ] }
+      ] },
+    { "id": "pm_scandal", "ministry": "pm", "title": "Basında yolsuzluk iddiaları",
+      "description": "Gazeteler hükümetle ilgili yolsuzluk iddialarını manşetten verdi.",
+      "choices": [
+        { "text": "Soruşturma aç",    "ai_weight": 1.0, "effects": [ {"type":"corruption","value":-5}, {"type":"all_loyalty","value":-2} ] },
+        { "text": "Görmezden gel",    "ai_weight": 1.0, "effects": [ {"type":"corruption","value":4} ] }
+      ] }
+  ]
+}
