@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Map/TGWMapTypes.h"
 #include "TGWMapSubsystem.generated.h"
@@ -12,11 +13,12 @@ GENERATED_BODY()
 
 public:
 virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 const TArray<FTGWCountry>& GetCountries() const { return Countries; }
 const TArray<FTGWProvince>& GetProvinces() const { return Provinces; }
-float GetProvinceSize() const { return ProvinceSize; }
 float GetMapZ() const { return MapZ; }
+const FString& GetLoadError() const { return LoadError; }
 
 const FTGWCountry* FindCountry(FName CountryId) const;
 const FTGWProvince* FindProvince(FName ProvinceId) const;
@@ -33,12 +35,12 @@ void SetHighlightedCountry(FName CountryId) { HighlightedCountryId = CountryId; 
 FName GetHighlightedCountryId() const { return HighlightedCountryId; }
 
 private:
-void BuildTestData();
+bool LoadScenario(const FString& Path);
 
 TArray<FTGWCountry> Countries;
 TArray<FTGWProvince> Provinces;
 FName SelectedProvinceId;
 FName HighlightedCountryId;
-float ProvinceSize = 2000.f;
+FString LoadError;
 float MapZ = 20.f;
 };

@@ -1,13 +1,14 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "TGWCameraPawn.generated.h"
 
+class USceneComponent;
 class USpringArmComponent;
 class UCameraComponent;
 
-/** Top-down strategy camera: WASD, edge scrolling, mouse wheel zoom, map bounds. */
+// Strateji kamerasi. Girdiyi PlayerController verir; pawn sadece hareket/zoom matematigini yapar.
 UCLASS()
 class THE_GREAT_WAR_API ATGWCameraPawn : public APawn
 {
@@ -16,60 +17,40 @@ GENERATED_BODY()
 public:
 ATGWCameraPawn();
 
-virtual void Tick(float DeltaSeconds) override;
-virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+virtual void BeginPlay() override;
 
-protected:
-void ZoomIn();
-void ZoomOut();
-void ApplyZoomStep(float Direction);
+// Klavye / ekran kenari hareketi. Dir.X = kuzey(+)/guney(-), Dir.Y = dogu(+)/bati(-)
+void MoveInput(const FVector2D& Dir, float DeltaSeconds);
 
-UPROPERTY(VisibleAnywhere, Category = "Camera")
-TObjectPtr<USceneComponent> Root;
+// Ekran noktasinin harita zemini ustundeki dunya konumu
+bool ScreenToGround(const FVector2D& ScreenPos, const FVector2D& ViewSize, FVector& OutPoint) const;
 
-UPROPERTY(VisibleAnywhere, Category = "Camera")
-TObjectPtr<USpringArmComponent> SpringArm;
+// Haritayi "tutup" surukle: GrabPoint imlecin altinda kalir
+void DragPan(const FVector& GrabPoint, const FVector2D& ScreenPos, const FVector2D& ViewSize);
 
-UPROPERTY(VisibleAnywhere, Category = "Camera")
-TObjectPtr<UCameraComponent> Camera;
+// Imlecin oldugu noktaya dogru yaklas (Notches > 0) / uzaklas (Notches < 0)
+void ZoomAtScreen(float Notches, const FVector2D& ScreenPos, const FVector2D& ViewSize);
 
-/** Camera pitch in degrees (negative = looking down). */
-UPROPERTY(EditAnywhere, Category = "Camera|Settings")
-float CameraPitch = -60.f;
-
-/** Movement speed when fully zoomed in. */
-UPROPERTY(EditAnywhere, Category = "Camera|Movement")
-float MinMoveSpeed = 800.f;
-
-/** Movement speed when fully zoomed out. */
-UPROPERTY(EditAnywhere, Category = "Camera|Movement")
-float MaxMoveSpeed = 6000.f;
-
-UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
-float MinArmLength = 800.f;
-
-UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
-float MaxArmLength = 8000.f;
-
-UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
-float ZoomStep = 400.f;
-
-UPROPERTY(EditAnywhere, Category = "Camera|Zoom")
-float ZoomInterpSpeed = 8.f;
-
-UPROPERTY(EditAnywhere, Category = "Camera|Edge Scrolling")
-bool bEdgeScrolling = true;
-
-/** Distance from the screen edge (pixels) that triggers scrolling. */
-UPROPERTY(EditAnywhere, Category = "Camera|Edge Scrolling")
-float EdgeMargin = 8.f;
-
-UPROPERTY(EditAnywhere, Category = "Camera|Bounds")
-FVector2D MapMin = FVector2D(-100000.0, -100000.0);
-
-UPROPERTY(EditAnywhere, Category = "Camera|Bounds")
-FVector2D MapMax = FVector2D(100000.0, 100000.0);
+float GetArmLength() const { return ArmLength; }
 
 private:
-float TargetArmLength = 3000.f;
+void ApplyLocation(FVector NewLocation);
+
+UPROPERTY(VisibleAnywhere)
+TObjectPtr<USceneComponent> Root;
+
+UPROPERTY(VisibleAnywhere)
+TObjectPtr<USpringArmComponent> SpringArm;
+
+UPROPERTY(VisibleAnywhere)
+TObjectPtr<UCameraComponent> CameraComp;
+
+float CameraPitch = -60.f;
+float ArmLength = 9000.f;
+float MinArm = 600.f;
+float MaxArm = 12000.f;
+float ZoomFactor = 0.85f;   // her tekerlek tiki icin carpan
+float PlaneZ = 20.f;        // harita zemini
+float LimitX = 6500.f;      // kuzey-guney sinir
+float LimitY = 6500.f;      // dogu-bati sinir
 };

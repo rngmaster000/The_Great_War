@@ -1,12 +1,13 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "TGWTimeSubsystem.generated.h"
 
-DECLARE_MULTICAST_DELEGATE_OneParam(FTGWOnTimeEvent, const FDateTime&);
+DECLARE_MULTICAST_DELEGATE_OneParam(FTGWTimeEvent, const FDateTime&);
 
-/** Central game clock. Other systems subscribe to hour/day/month events instead of ticking themselves. */
+// Oyun zamani. Sadece PIE / Game dunyalarinda calisir. Oyun duraklatilmis baslar.
 UCLASS()
 class THE_GREAT_WAR_API UTGWTimeSubsystem : public UTickableWorldSubsystem
 {
@@ -14,36 +15,32 @@ GENERATED_BODY()
 
 public:
 virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 virtual void Tick(float DeltaTime) override;
 virtual TStatId GetStatId() const override;
 
-void TogglePause();
-void SetPaused(bool bNewPaused);
-void SetSpeed(int32 NewSpeedLevel);
-void IncreaseSpeed();
-void DecreaseSpeed();
-void SetCurrentDate(const FDateTime& NewDate);
-
+void TogglePause() { bPaused = !bPaused; }
+void SetPaused(bool bInPaused) { bPaused = bInPaused; }
 bool IsPaused() const { return bPaused; }
-int32 GetSpeed() const { return SpeedLevel; }
-FDateTime GetCurrentDate() const { return CurrentDate; }
+
+void SetSpeed(int32 NewSpeed) { Speed = FMath::Clamp(NewSpeed, 1, 5); }
+void IncreaseSpeed() { SetSpeed(Speed + 1); }
+void DecreaseSpeed() { SetSpeed(Speed - 1); }
+int32 GetSpeed() const { return Speed; }
+
+void SetCurrentDate(const FDateTime& NewDate) { CurrentDate = NewDate; HourAccumulator = 0.0; }
+const FDateTime& GetCurrentDate() const { return CurrentDate; }
 FString GetDateString() const;
 
-FTGWOnTimeEvent OnHourPassed;
-FTGWOnTimeEvent OnDayPassed;
-FTGWOnTimeEvent OnMonthPassed;
-
-protected:
-virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+FTGWTimeEvent OnHourPassed;
+FTGWTimeEvent OnDayPassed;
+FTGWTimeEvent OnMonthPassed;
 
 private:
 void AdvanceOneHour();
 
-FDateTime CurrentDate = FDateTime(1912, 1, 1);
-bool bPaused = true;
-int32 SpeedLevel = 3;
+FDateTime CurrentDate;
 double HourAccumulator = 0.0;
-
-/** Game hours per real second for speed levels 1..5. */
-static constexpr double HoursPerSecond[5] = { 1.0, 3.0, 6.0, 12.0, 24.0 };
+int32 Speed = 3;
+bool bPaused = true;
 };

@@ -22,6 +22,7 @@ if (UTGWMapSubsystem* Map = MapSubsystem.Get())
 {
 for (const FTGWCountry& Country : Map->GetCountries())
 {
+			if (!Country.bPlayable) { continue; }
 CountryList->AddSlot()
 .AutoHeight()
 .Padding(0.f, 3.f)

@@ -1,12 +1,21 @@
 #include "Core/TGWPlayerController.h"
 #include "Core/TGWPlayerSubsystem.h"
 #include "Map/TGWMapSubsystem.h"
+#include "Economy/TGWEconomySubsystem.h"
 #include "Time/TGWTimeSubsystem.h"
+#include "Camera/TGWCameraPawn.h"
+#include "Components/InputComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/Pawn.h"
 #include "InputCoreTypes.h"
+
+namespace
+{
+constexpr float DragThresholdPixels = 6.f;
+constexpr float EdgeScrollMargin = 8.f;
+}
 
 ATGWPlayerController::ATGWPlayerController()
 {
@@ -30,8 +39,39 @@ ShowCountrySelect();
 void ATGWPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 HideCountrySelect();
+HideHud();
 Super::EndPlay(EndPlayReason);
 }
+
+void ATGWPlayerController::SetupInputComponent()
+{
+Super::SetupInputComponent();
+
+if (InputComponent)
+{
+InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &ATGWPlayerController::OnWheelUp);
+InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ATGWPlayerController::OnWheelDown);
+}
+}
+
+ATGWCameraPawn* ATGWPlayerController::GetCameraPawn() const
+{
+return Cast<ATGWCameraPawn>(GetPawn());
+}
+
+bool ATGWPlayerController::GetViewSize(FVector2D& OutSize) const
+{
+int32 W = 0, H = 0;
+GetViewportSize(W, H);
+if (W <= 0 || H <= 0)
+{
+return false;
+}
+OutSize = FVector2D(W, H);
+return true;
+}
+
+// ---------------- Arayuz ----------------
 
 void ATGWPlayerController::ShowCountrySelect()
 {
@@ -64,6 +104,28 @@ GEngine->GameViewport->RemoveViewportWidgetContent(CountrySelectWidget.ToSharedR
 CountrySelectWidget.Reset();
 }
 
+void ATGWPlayerController::ShowHud()
+{
+if (HudWidget.IsValid() || !GEngine || !GEngine->GameViewport)
+{
+return;
+}
+
+HudWidget = SNew(STGWGameHud)
+.World(TWeakObjectPtr<UWorld>(GetWorld()));
+
+GEngine->GameViewport->AddViewportWidgetContent(HudWidget.ToSharedRef(), 5);
+}
+
+void ATGWPlayerController::HideHud()
+{
+if (HudWidget.IsValid() && GEngine && GEngine->GameViewport)
+{
+GEngine->GameViewport->RemoveViewportWidgetContent(HudWidget.ToSharedRef());
+}
+HudWidget.Reset();
+}
+
 void ATGWPlayerController::HandleCountryHighlighted(FName CountryId)
 {
 UWorld* World = GetWorld();
@@ -75,7 +137,7 @@ return;
 
 Map->SetHighlightedCountry(CountryId);
 
-// Kamerayi ulkenin merkezine tasi
+// Kamerayi ulkenin baskentine tasi
 if (APawn* P = GetPawn())
 {
 const FVector Center = Map->GetCountryCenter(CountryId);
@@ -101,6 +163,10 @@ if (UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>())
 Map->SetHighlightedCountry(CountryId);
 Map->ClearSelection();
 }
+if (UTGWEconomySubsystem* Econ = World->GetSubsystem<UTGWEconomySubsystem>())
+{
+Econ->SetAutomated(CountryId, false); // oyuncu butceyi kendi yonetir
+}
 
 bSelectingCountry = false;
 bHideWidgetNextTick = true; // paneli bir sonraki karede kaldir (kendi callback'inde silinmesin)
@@ -114,20 +180,144 @@ if (bHideWidgetNextTick)
 {
 bHideWidgetNextTick = false;
 HideCountrySelect();
+ShowHud();
 }
 
-if (WasInputKeyJustPressed(EKeys::LeftMouseButton))
-{
-HandleLeftClick();
-}
+HandleMouse();
+HandleCameraKeys(DeltaTime);
 
 if (!bSelectingCountry)
 {
 HandleTimeKeys();
 }
 
-UpdateOnScreenInfo(DeltaTime);
+if (DeltaTime > KINDA_SMALL_NUMBER)
+{
+SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / DeltaTime, 0.05f);
 }
+if (HudWidget.IsValid())
+{
+HudWidget->SetFps(SmoothedFps);
+}
+}
+
+// ---------------- Fare: tikla / surukle ----------------
+
+void ATGWPlayerController::HandleMouse()
+{
+ATGWCameraPawn* Cam = GetCameraPawn();
+
+FVector2D View = FVector2D::ZeroVector;
+float Mx = 0.f, My = 0.f;
+const bool bHaveMouse = GetMousePosition(Mx, My) && GetViewSize(View);
+const FVector2D Mouse(Mx, My);
+
+const bool bLeft = IsInputKeyDown(EKeys::LeftMouseButton);
+const bool bMid = IsInputKeyDown(EKeys::MiddleMouseButton);
+const bool bLeftPressed = bLeft && !bLeftWasDown;
+const bool bMidPressed = bMid && !bMidWasDown;
+const bool bLeftReleased = !bLeft && bLeftWasDown;
+
+if ((bLeftPressed || bMidPressed) && bHaveMouse)
+{
+PressPos = Mouse;
+bDragging = false;
+bHaveGrab = Cam && Cam->ScreenToGround(Mouse, View, GrabPoint);
+}
+
+if ((bLeft || bMid) && bHaveGrab && bHaveMouse && Cam)
+{
+if (!bDragging && (bMid || FVector2D::Distance(Mouse, PressPos) > DragThresholdPixels))
+{
+bDragging = true;
+}
+if (bDragging)
+{
+Cam->DragPan(GrabPoint, Mouse, View);
+}
+}
+
+if (bLeftReleased && !bDragging)
+{
+HandleLeftClick();
+}
+
+if (!bLeft && !bMid)
+{
+bDragging = false;
+bHaveGrab = false;
+}
+
+bLeftWasDown = bLeft;
+bMidWasDown = bMid;
+
+if (WasInputKeyJustPressed(EKeys::RightMouseButton))
+{
+HandleRightClick();
+}
+}
+
+void ATGWPlayerController::OnWheelUp()   { HandleWheel(1.f); }
+void ATGWPlayerController::OnWheelDown() { HandleWheel(-1.f); }
+
+void ATGWPlayerController::HandleWheel(float Notches)
+{
+ATGWCameraPawn* Cam = GetCameraPawn();
+FVector2D View = FVector2D::ZeroVector;
+if (!Cam || !GetViewSize(View))
+{
+return;
+}
+
+float Mx = 0.f, My = 0.f;
+FVector2D Mouse = View * 0.5;
+if (GetMousePosition(Mx, My))
+{
+Mouse = FVector2D(Mx, My);
+}
+Cam->ZoomAtScreen(Notches, Mouse, View);
+}
+
+// ---------------- Klavye / ekran kenari kamera ----------------
+
+void ATGWPlayerController::HandleCameraKeys(float DeltaTime)
+{
+ATGWCameraPawn* Cam = GetCameraPawn();
+if (!Cam)
+{
+return;
+}
+
+FVector2D Dir = FVector2D::ZeroVector; // X = kuzey/guney, Y = dogu/bati
+
+if (IsInputKeyDown(EKeys::Up))    { Dir.X += 1.0; }
+if (IsInputKeyDown(EKeys::Down))  { Dir.X -= 1.0; }
+if (IsInputKeyDown(EKeys::Right)) { Dir.Y += 1.0; }
+if (IsInputKeyDown(EKeys::Left))  { Dir.Y -= 1.0; }
+
+// Ekran kenari (surukleme sirasinda kapali)
+FVector2D View = FVector2D::ZeroVector;
+float Mx = 0.f, My = 0.f;
+const bool bMouseBusy = bLeftWasDown || bMidWasDown;
+if (!bMouseBusy && GetViewSize(View) && GetMousePosition(Mx, My))
+{
+const bool bInside = Mx >= 0.f && My >= 0.f && Mx <= View.X && My <= View.Y;
+if (bInside)
+{
+if (Mx < EdgeScrollMargin)          { Dir.Y -= 1.0; }
+if (Mx > View.X - EdgeScrollMargin) { Dir.Y += 1.0; }
+if (My < EdgeScrollMargin)          { Dir.X += 1.0; }
+if (My > View.Y - EdgeScrollMargin) { Dir.X -= 1.0; }
+}
+}
+
+if (!Dir.IsNearlyZero())
+{
+Cam->MoveInput(Dir.GetSafeNormal(), DeltaTime);
+}
+}
+
+// ---------------- Secim ----------------
 
 bool ATGWPlayerController::GetMouseGroundPoint(FVector& OutPoint) const
 {
@@ -167,10 +357,14 @@ const FTGWProvince* Province = Map->FindProvinceAt(Point);
 
 if (bSelectingCountry)
 {
-// Ulke secimi sirasinda haritaya tiklamak o bolgenin sahibini secer
+// Ulke secimi sirasinda haritaya tiklamak o bolgenin sahibini secer (sadece oynanabilir ulkeler)
 if (Province && CountrySelectWidget.IsValid())
 {
+const FTGWCountry* C = Map->FindCountry(Province->OwnerId);
+if (C && C->bPlayable)
+{
 CountrySelectWidget->SelectCountry(Province->OwnerId);
+}
 }
 return;
 }
@@ -184,6 +378,23 @@ else
 Map->ClearSelection();
 }
 }
+
+void ATGWPlayerController::HandleRightClick()
+{
+if (bSelectingCountry)
+{
+return;
+}
+if (UWorld* World = GetWorld())
+{
+if (UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>())
+{
+Map->ClearSelection();
+}
+}
+}
+
+// ---------------- Zaman / kisayol tuslari ----------------
 
 void ATGWPlayerController::HandleTimeKeys()
 {
@@ -202,52 +413,9 @@ if (WasInputKeyJustPressed(EKeys::Two))   { Time->SetSpeed(2); }
 if (WasInputKeyJustPressed(EKeys::Three)) { Time->SetSpeed(3); }
 if (WasInputKeyJustPressed(EKeys::Four))  { Time->SetSpeed(4); }
 if (WasInputKeyJustPressed(EKeys::Five))  { Time->SetSpeed(5); }
-}
 
-void ATGWPlayerController::UpdateOnScreenInfo(float DeltaTime)
+if (WasInputKeyJustPressed(EKeys::B) && HudWidget.IsValid())
 {
-if (!GEngine)
-{
-return;
-}
-
-if (DeltaTime > KINDA_SMALL_NUMBER)
-{
-SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / DeltaTime, 0.05f);
-}
-GEngine->AddOnScreenDebugMessage(1, 0.f, FColor::Green, FString::Printf(TEXT("FPS: %.0f"), SmoothedFps));
-
-UWorld* World = GetWorld();
-if (!World)
-{
-return;
-}
-
-if (UTGWTimeSubsystem* Time = World->GetSubsystem<UTGWTimeSubsystem>())
-{
-GEngine->AddOnScreenDebugMessage(2, 0.f, FColor::Yellow, FString::Printf(TEXT("Tarih: %s"), *Time->GetDateString()));
-}
-
-UTGWMapSubsystem* Map = World->GetSubsystem<UTGWMapSubsystem>();
-if (Map && !bSelectingCountry)
-{
-FString SelText = TEXT("Secili bolge: yok");
-if (const FTGWProvince* P = Map->FindProvince(Map->GetSelectedProvinceId()))
-{
-const FTGWCountry* OwnerCountry = Map->FindCountry(P->OwnerId);
-SelText = FString::Printf(TEXT("Secili bolge: %s | Sahibi: %s"), *P->Name, OwnerCountry ? *OwnerCountry->Name : TEXT("?"));
-}
-GEngine->AddOnScreenDebugMessage(3, 0.f, FColor::Cyan, SelText);
-}
-
-if (UTGWPlayerSubsystem* PlayerSub = World->GetSubsystem<UTGWPlayerSubsystem>())
-{
-if (PlayerSub->HasPlayerCountry() && Map)
-{
-if (const FTGWCountry* C = Map->FindCountry(PlayerSub->GetPlayerCountryId()))
-{
-GEngine->AddOnScreenDebugMessage(4, 0.f, FColor::Orange, FString::Printf(TEXT("Ulkeniz: %s"), *C->Name));
-}
-}
+HudWidget->ToggleBudget();
 }
 }

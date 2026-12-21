@@ -7,6 +7,8 @@ public class The_Great_War : ModuleRules
 {
 	public The_Great_War(ReadOnlyTargetRules Target) : base(Target)
 	{
+		// TGW_JSON_FIX
+		PublicDependencyModuleNames.AddRange(new string[] { "Json" });
 		// TGW_SLATE_FIX
 		PublicDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
